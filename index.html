@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CaseForge — 英文大小写转换器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #161618;
+    --surface-2: #1e1e22;
+    --border: #2a2a2e;
+    --text: #f0f0f2;
+    --text-dim: #6b6b70;
+    --accent: #c6f432;
+    --accent-dim: #8aB020;
+    --danger: #ff5c5c;
+    --mono: 'Space Mono', monospace;
+    --display: 'Bricolage Grotesque', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--display);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* 背景网格 + 光晕 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(198,244,50,0.08), transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(198,244,50,0.04), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(42,42,46,0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(42,42,46,0.4) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 760px;
+    padding: 40px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 顶部标签 */
+  .tag-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .tag-bar .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* 标题 */
+  .title {
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+
+  .title .accent {
+    color: var(--accent);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 40px;
+    letter-spacing: 0.02em;
+  }
+
+  /* 输入区 */
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 28px;
+    position: relative;
+    transition: border-color 0.25s;
+  }
+
+  .input-card:focus-within {
+    border-color: var(--accent-dim);
+  }
+
+  .input-card .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .input-card .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .char-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    background: var(--surface-2);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  #input {
+    width: 100%;
+    min-height: 120px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 16px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+
+  #input::placeholder {
+    color: #404044;
+  }
+
+  .input-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    justify-content: flex-end;
+  }
+
+  .btn-mini {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-mini:hover {
+    color: var(--accent);
+    border-color: var(--accent-dim);
+    background: rgba(198,244,50,0.05);
+  }
+
+  /* 转换按钮组 */
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .btn-convert {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 12px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.2,0.8,0.2,1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-convert::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .btn-convert:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .btn-convert:hover::before { opacity: 0.04; }
+
+  .btn-convert.active {
+    border-color: var(--accent);
+    background: rgba(198,244,50,0.08);
+  }
+
+  .btn-convert .icon {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    position: relative;
+    z-index: 1;
+  }
+
+  .btn-convert .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    position: relative;
+    z-index: 1;
+  }
+
+  .btn-convert.active .label { color: var(--accent); }
+
+  /* 输出区 */
+  .output-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    transition: border-color 0.3s;
+    min-height: 120px;
+  }
+
+  .output-card.has-result {
+    border-color: var(--accent-dim);
+  }
+
+  .output-card .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .output-card .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .output-card .mode-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(198,244,50,0.08);
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  #output {
+    font-family: var(--mono);
+    font-size: 16px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 44px;
+    color: var(--text);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  #output:empty::after {
+    content: '转换结果将显示在此处…';
+    color: #404044;
+  }
+
+  .output-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    justify-content: flex-end;
+  }
+
+  .btn-copy {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(198,244,50,0.08);
+    border: 1px solid var(--accent-dim);
+    border-radius: 8px;
+    padding: 7px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-copy:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .btn-copy.copied {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* Toast 提示 */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 12px 28px;
+    border-radius: 30px;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.2,0.8,0.2,1);
+    z-index: 100;
+    box-shadow: 0 8px 30px rgba(198,244,50,0.3);
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  /* 底部信息 */
+  .footer {
+    margin-top: 32px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  /* 响应式 */
+  @media (max-width: 560px) {
+    .title { font-size: 38px; }
+    .actions { grid-template-columns: 1fr; }
+    .container { padding: 28px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="tag-bar">
+    <span class="dot"></span>
+    <span>CaseForge v1.0 — Text Case Converter</span>
+  </div>
+
+  <h1 class="title">Case<span class="accent">Forge</span></h1>
+  <p class="subtitle">// Paste English text → Pick a mode → Copy the result</p>
+
+  <!-- 输入 -->
+  <div class="input-card">
+    <div class="label-row">
+      <span class="label">Input</span>
+      <span class="char-count" id="charCount">0 chars</span>
+    </div>
+    <textarea id="input" placeholder="Type or paste English text here…" spellcheck="false"></textarea>
+    <div class="input-actions">
+      <button class="btn-mini" onclick="clearInput()">Clear</button>
+    </div>
+  </div>
+
+  <!-- 转换按钮 -->
+  <div class="actions">
+    <button class="btn-convert" data-mode="upper" onclick="convert('upper')">
+      <span class="icon">A</span>
+      <span class="label">UPPERCASE</span>
+    </button>
+    <button class="btn-convert" data-mode="lower" onclick="convert('lower')">
+      <span class="icon">a</span>
+      <span class="label">lowercase</span>
+    </button>
+    <button class="btn-convert" data-mode="title" onclick="convert('title')">
+      <span class="icon">Aa</span>
+      <span class="label">Title Case</span>
+    </button>
+  </div>
+
+  <!-- 输出 -->
+  <div class="output-card" id="outputCard">
+    <div class="label-row">
+      <span class="label">Output</span>
+      <span class="mode-badge" id="modeBadge">—</span>
+    </div>
+    <div id="output"></div>
+    <div class="output-actions">
+      <button class="btn-copy" id="copyBtn" onclick="copyOutput()" style="display:none;">
+        Copy
+      </button>
+    </div>
+  </div>
+
+  <div class="footer">Press the buttons to transform · Click Copy to grab text</div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+  const input = document.getElementById('input');
+  const output = document.getElementById('output');
+  const charCount = document.getElementById('charCount');
+  const copyBtn = document.getElementById('copyBtn');
+  const outputCard = document.getElementById('outputCard');
+  const modeBadge = document.getElementById('modeBadge');
+  const toast = document.getElementById('toast');
+
+  let currentMode = '';
+
+  // 实时字符计数
+  input.addEventListener('input', () => {
+    charCount.textContent = input.value.length + ' chars';
+    // 若已有选中模式，实时转换
+    if (currentMode && input.value) {
+      doConvert();
+    }
+  });
+
+  // 选模式并转换
+  function convert(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.btn-convert').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    doConvert();
+  }
+
+  // 执行转换
+  function doConvert() {
+    const text = input.value;
+    if (!text) {
+      output.textContent = '';
+      copyBtn.style.display = 'none';
+      outputCard.classList.remove('has-result');
+      modeBadge.textContent = '—';
+      return;
+    }
+
+    let result = '';
+    let badge = '';
+
+    switch (currentMode) {
+      case 'upper':
+        result = text.toUpperCase();
+        badge = 'UPPERCASE';
+        break;
+      case 'lower':
+        result = text.toLowerCase();
+        badge = 'lowercase';
+        break;
+      case 'title':
+        result = toTitleCase(text);
+        badge = 'Title Case';
+        break;
+    }
+
+    output.textContent = result;
+    modeBadge.textContent = badge;
+    outputCard.classList.add('has-result');
+    copyBtn.style.display = 'flex';
+
+    // 重置复制按钮状态
+    copyBtn.classList.remove('copied');
+    copyBtn.textContent = 'Copy';
+  }
+
+  // Title Case 转换
+  function toTitleCase(str) {
+    return str.replace(/\w\S*/g, function(word) {
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    });
+  }
+
+  // 复制结果
+  function copyOutput() {
+    const text = output.textContent;
+    if (!text) return;
+
+    // 使用现代 Clipboard API
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showCopied).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+
+    function fallbackCopy() {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showCopied();
+      } catch(e) {}
+      document.body.removeChild(textarea);
+    }
+  }
+
+  function showCopied() {
+    copyBtn.classList.add('copied');
+    copyBtn.textContent = '✓ Copied';
+    toast.classList.add('show');
+    setTimeout(() => {
+      copyBtn.classList.remove('copied');
+      copyBtn.textContent = 'Copy';
+      toast.classList.remove('show');
+    }, 1800);
+  }
+
+  // 清空输入
+  function clearInput() {
+    input.value = '';
+    charCount.textContent = '0 chars';
+    input.focus();
+    if (currentMode) {
+      doConvert();
+    }
+  }
+
+  // 键盘快捷键: Ctrl+1/2/3
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === '1') { e.preventDefault(); convert('upper'); }
+    if ((e.ctrlKey || e.metaKey) && e.key === '2') { e.preventDefault(); convert('lower'); }
+    if ((e.ctrlKey || e.metaKey) && e.key === '3') { e.preventDefault(); convert('title'); }
+  });
+</script>
+</body>
+</html>
